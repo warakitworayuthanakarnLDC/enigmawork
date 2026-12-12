@@ -31,7 +31,7 @@ ROTOR_SPECS = {
 REFLECTOR_B = "YRUHQSLDPXNGOKMIEBFZCWVJAT"
 
 
-def _index(letter):
+def _index(letter):  #ao wai har index kong aksorn
     """Return the zero-based index of one uppercase letter A-Z.
 
     Args:
@@ -58,7 +58,7 @@ def _index(letter):
     return ord(letter) - ord("A")
 
 
-def _permutation(wiring):
+def _permutation(wiring): #ao wai plaeng string pen permutation 0 to 25
     """Validate a wiring string and convert it to a permutation of 0..25.
 
     The character at index 0 tells us where input A is connected, and so on.
@@ -83,7 +83,7 @@ def _permutation(wiring):
         ...
         ValueError: Wiring must be a permutation of A-Z
     """
-    if not isinstance(wiring, str) or len(wiring) != 26 or set(wiring) != set(ALPHABET):
+    if not isinstance(wiring, str) or len(wiring) != 26 or set(wiring) != set(ALPHABET): 
         raise ValueError("Wiring must be a permutation of A-Z")
     return tuple(_index(letter) for letter in wiring)
 
@@ -486,15 +486,15 @@ class EnigmaMachine:
             raise ValueError("Expected one uppercase letter A-Z")
         signal = _index(letter.upper())
         self._step_rotors()
-        signal=self._plugboard.swap(signal)
-        signal=self._right.forward(signal)
-        signal=self._middle.forward(signal)
-        signal=self._left.forward(signal)
-        signal=self._reflector.reflect(signal)
-        signal=self._left.backward(signal)
-        signal=self._middle.backward(signal)
-        signal=self._right.backward(signal)
-        signal=self._plugboard.swap(signal)
+        signal = self._plugboard.swap(signal)
+        signal = self._right.forward(signal)
+        signal = self._middle.forward(signal)
+        signal = self._left.forward(signal)
+        signal = self._reflector.reflect(signal)
+        signal = self._left.backward(signal)
+        signal = self._middle.backward(signal)
+        signal = self._right.backward(signal)
+        signal = self._plugboard.swap(signal)
         return ALPHABET[signal]
 
     def process_text(self, message):
