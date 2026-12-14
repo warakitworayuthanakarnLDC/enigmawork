@@ -82,7 +82,6 @@ class TestBombePublic(unittest.TestCase):
 
 
 class TestBombeAdditional(unittest.TestCase):
-    """Additional tests for invalid cribs, contradictions, and ambiguity."""
 
     def test_09_invalid_crib_and_bad_offsets_raise(self):
         for bad_crib in ('', '1234! ?', '   '):
@@ -96,36 +95,26 @@ class TestBombeAdditional(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     CandidateChecker('ABCDEF', bad_crib, 0)
 
-        # Crib longer than ciphertext has no alignments and cannot form a menu.
         self.assertEqual(crib_alignments('ABC', 'DEFGH'), [])
         with self.assertRaises(ValueError):
             CribMenu('ABC', 'DEFGH', 0)
 
-        # Offset with self-encryption collision is rejected by CribMenu.
         with self.assertRaises(ValueError):
             CribMenu('QAXD', 'AB', 1)
 
     def test_10_contradiction_and_pair_limit_in_propagate(self):
-        # Construct a menu where a single wrong guess forces a contradiction,
-        # and also verify max_pairs enforcement.
         attack = BombeSimulator(PUBLIC_CIPHERTEXT, PUBLIC_CRIB)
         menu = attack.menu(0)
 
-        # With wrong rotor position 'AAA', guessing S(C)='C' (or any partner)
-        # triggers a contradiction on the connected 21-edge menu.
         with self.assertRaises(ValueError):
             attack.propagate(menu, ORDER, 'AAA', 'C', 'C')
 
-        # True key requires 3 nontrivial pairs ('AZ', 'BY', 'CM'); max_pairs=2 fails.
         with self.assertRaises(ValueError):
             attack.propagate(menu, ORDER, 'ABC', 'C', 'M', max_pairs=2)
 
-        # run_menu discards all contradictory partners for 'AAA' on this full menu.
         self.assertEqual(attack.run_menu(menu, ORDER, ['AAA']), [])
 
     def test_11_nonunique_candidates_on_short_crib(self):
-        # A 1-letter crib over a short ciphertext matches multiple rotor settings
-        # when the plugboard is disabled.
         ciphertext = make_machine(positions='ABC').process_text('HELLO')
         attack = BombeSimulator(ciphertext, 'H')
         candidates = ['AAA', 'AAB', 'ABC', 'ABD', 'ZZZ']
@@ -133,21 +122,16 @@ class TestBombeAdditional(unittest.TestCase):
             orders=[ORDER], offsets=[0], positions=candidates
         )
         self.assertIn((ORDER, 'ABC', 0), matches)
-        # Check whether at least one match exists and all matches decrypt to 'H' at offset 0.
         for order, pos, off in matches:
             pt = make_machine(positions=pos, order=order).process_text(ciphertext)
             self.assertEqual(pt[off:off + 1], 'H')
 
-        # Across a slightly larger candidate set at multiple offsets, short cribs are nonunique.
         wide_positions = [f'AA{c}' for c in 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'] + ['ABC']
         wide_matches = attack.search_no_plugboard(orders=[ORDER], positions=wide_positions)
         self.assertGreater(len(wide_matches), 1)
 
     def test_12_false_positive_partial_stop_rejected_by_checker(self):
-        # A short, disconnected crib lets a WRONG rotor position ('AAA') produce a
-        # surviving partial stop (no contradiction reached because edges are unresolved),
-        # which CandidateChecker proves is a false positive against the full message.
-        short_crib = PUBLIC_CRIB[:2]  # 'CR'
+        short_crib = PUBLIC_CRIB[:2]
         attack = BombeSimulator(PUBLIC_CIPHERTEXT, short_crib)
         short_menu = attack.menu(0)
 
@@ -155,7 +139,6 @@ class TestBombeAdditional(unittest.TestCase):
         self.assertGreater(stop['unresolved_edges'] + stop['checked_edges'], 0)
         self.assertLessEqual(len(stop['pairs']), 10)
 
-        # Full verification against the complete ciphertext/crib rejects 'AAA'.
         checker = CandidateChecker(PUBLIC_CIPHERTEXT, PUBLIC_CRIB, 0)
         result = checker.check(ORDER, 'AAA', stop['pairs'])
         self.assertFalse(result['matches_crib'])

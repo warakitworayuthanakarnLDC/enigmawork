@@ -93,7 +93,6 @@ class CribMenu:
         return self._crib
 
     def degrees(self) -> dict[str, int]:
-        """Count incident edges; a repeated letter may make a useful test letter."""
         counts: Counter[str] = Counter()
         for _, p, c in self._edges:
             counts[p] += 1
@@ -101,31 +100,23 @@ class CribMenu:
         return {letter: counts[letter] for letter in sorted(counts)}
 
     def suggested_test_letter(self) -> str:
-        """Choose a frequently occurring letter in the menu (ties alphabetical)."""
         counts = self.degrees()
         return min(counts.items(), key=lambda item: (-item[1], item[0]))[0]
 
 
 def _validate_positions(positions: str) -> str:
-    """Validate and uppercase a three-letter rotor window string."""
     if not isinstance(positions, str) or len(positions) != 3 or any(ch not in ALPHABET for ch in positions.upper()):
         raise ValueError('Positions must be three A-Z letters')
     return positions.upper()
 
 
 def _validate_letter(letter: str) -> str:
-    """Validate and uppercase a single A-Z letter."""
     if not isinstance(letter, str) or len(letter) != 1 or letter.upper() not in ALPHABET:
         raise ValueError('Expected one A-Z letter')
     return letter.upper()
 
 
 def _core_tables(order: tuple[str, str, str], positions: str, last_index: int) -> list[tuple[int, ...]]:
-    """Compute electrical core permutation for *every* absolute message index.
-
-    No plugboard. Rotor stepping occurs once BEFORE each table is sampled.
-    It reuses Phase 1's public Rotor interface, not private machine fields.
-    """
     if not isinstance(order, (tuple, list)) or len(order) != 3 or len(set(order)) != 3:
         raise ValueError('Order must specify three distinct rotor names')
     for name in order:
@@ -165,7 +156,6 @@ def _core_tables(order: tuple[str, str, str], positions: str, last_index: int) -
 
 
 def _assign(mapping: dict[str, str], a: str, b: str) -> bool:
-    """Try to extend an involution with a <-> b; raise on contradiction."""
     if mapping.get(a, b) != b or mapping.get(b, a) != a:
         raise ValueError('Contradictory plugboard assignment')
     changed = (a not in mapping or b not in mapping)
@@ -179,13 +169,6 @@ def _pair_count(mapping: dict[str, str]) -> int:
 
 
 class BombeSimulator:
-    """Search rotor settings and propagate crib-derived plugboard constraints.
-
-    Core search is exhaustive only when the plugboard is disabled. The
-    Bombe-inspired method tests ONE guessed plugboard partner for a letter in
-    the menu and propagates deductions; it does NOT search every still-unknown
-    plugboard connection. Therefore 'stops' are *partial* hypotheses.
-    """
     def __init__(self, ciphertext: str, crib: str):
         self._ciphertext = normalize(ciphertext)
         self._crib = normalize(crib)
@@ -207,14 +190,6 @@ class BombeSimulator:
         return CribMenu(self._ciphertext, self._crib, offset)
 
     def search_no_plugboard(self, orders=None, offsets=None, positions=None) -> list[tuple[tuple[str, str, str], str, int]]:
-        """Exhaustive exact search for a DISABLED plugboard.
-
-        Returns ALL matches as (order, initial windows, crib offset), sorted
-        in order of exploration. Candidates can be nonunique for short cribs.
-
-        >>> c = make_machine(positions='ABC').process_text('HELLOWORLD')
-        >>> ('I', 'II', 'III'), 'ABC', 0  # doctest: +SKIP
-        """
         orders_to_try = list(permutations(ROTOR_SPECS.keys(), 3)) if orders is None else [tuple(o) for o in orders]
         offsets_to_try = self.alignments() if offsets is None else list(offsets)
         positions_to_try = (
@@ -248,15 +223,6 @@ class BombeSimulator:
 
     def propagate(self, menu: CribMenu, order: tuple[str, str, str], positions: str,
                   test_letter: str, guessed_partner: str, max_pairs: int = 10) -> dict:
-        """Propagate one hypothesis S(test_letter)=guessed_partner across menu edges.
-
-        At index i, S(C_i) = R_i(S(P_i)). A deduced S(x)=y *also* requires
-        S(y)=x (reciprocal plugboard). Return partial mapping and checked-edge
-        counts; raise ValueError for contradiction or too many pairs.
-
-        An unvisited edge remains UNCHECKED; a success is a *possible* stop,
-        not proof that a complete plugboard consistent with the crib exists.
-        """
         if not isinstance(menu, CribMenu):
             raise ValueError('Expected a CribMenu')
         if isinstance(max_pairs, bool) or not isinstance(max_pairs, int) or max_pairs < 0:
@@ -303,11 +269,6 @@ class BombeSimulator:
     def run_menu(self, menu: CribMenu, order: tuple[str, str, str],
                  positions_to_try, test_letter: str | None = None,
                  partners: str = ALPHABET, max_pairs: int = 10) -> list[dict]:
-        """Generate partial Bombe-inspired stops for the supplied rotor candidates.
-
-        Recommended initial exercise: supply 2-5 possible initial windows, NOT
-        all 17,576. The optional partner list enables a classroom hypothesis.
-        """
         if not isinstance(menu, CribMenu):
             raise ValueError('Expected a CribMenu')
         chosen_letter = _validate_letter(
@@ -337,11 +298,6 @@ class BombeSimulator:
 
 
 class CandidateChecker:
-    """Verify FULL candidate configurations using the completed Phase 1 Enigma.
-
-    A Bombe stop usually has only PARTIAL plugboard wiring; this checker
-    requires a full hypothesized set of pairs before a conclusive crib test.
-    """
     def __init__(self, ciphertext: str, crib: str, offset: int):
         self.menu = CribMenu(ciphertext, crib, offset)
         self._ciphertext = normalize(ciphertext)

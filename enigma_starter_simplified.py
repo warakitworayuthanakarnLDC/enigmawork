@@ -89,7 +89,6 @@ def _permutation(wiring): #ao wai plaeng string pen permutation 0 to 25
 
 
 def _validate_signal(signal):
-    """Validate an electrical contact index (0..25), rejecting booleans."""
     if isinstance(signal, bool) or not isinstance(signal, int) or not 0 <= signal < 26:
         raise ValueError("Signal must be an integer 0..25")
     return signal
@@ -324,7 +323,6 @@ class Rotor:
         return self._traverse(signal, self._reverse)
 
     def _traverse(self, signal, wiring):
-        """Map one contact index through ``wiring`` using current window offset."""
         offset = self._position
         entered = (_validate_signal(signal) + offset) % 26
         return (wiring[entered] - offset) % 26
